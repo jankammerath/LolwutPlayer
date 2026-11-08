@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">LolwutPlayer</string>
+    <string name="url_hint">Stream URL (.m3u, .m3u8, .ts, …)</string>
+    <string name="play">Play</string>
+    <string name="recent_urls">Recent URLs</string>
+    <string name="no_recent_urls">No URLs played yet</string>
+    <string name="exit">Exit</string>
+    <string name="invalid_url">Please enter a valid http(s), rtsp or file URL</string>
+    <string name="playback_error">Playback error: %1$s</string>
+    <string name="playlist_error">Could not load playlist: %1$s</string>
+    <string name="playlist_empty">Playlist contains no playable entries</string>
+</resources>
