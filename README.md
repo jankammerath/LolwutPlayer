@@ -31,3 +31,54 @@ adb shell cmd car_service inject-vhal-event 0x11600207 14   # speed: 14 m/s
 ```
 
 Note that the system keyboard is blocked while driving, so enter URLs while parked or pick one from the recent URL list.
+
+## Deploying to a Polestar 4 via Google Play (internal testing)
+
+Polestar vehicles only install apps from Google Play; ADB sideloading is not available on production cars. Use an **internal testing track** to distribute the app to the research vehicles. Internal testing releases skip the full Play review and are typically available within minutes.
+
+### 1. Create an upload key (once)
+
+```sh
+keytool -genkeypair -v -keystore lolwut-upload.jks -alias upload \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Create `keystore.properties` in the project root. Both this file and the keystore are git-ignored. Keep them backed up, because you need the same key for every future upload.
+
+```properties
+storeFile=lolwut-upload.jks
+storePassword=…
+keyAlias=upload
+keyPassword=…
+```
+
+### 2. Build the release bundle
+
+Increase `versionCode` in [app/build.gradle.kts](app/build.gradle.kts) for every upload, then:
+
+```sh
+./gradlew bundleRelease
+# → app/build/outputs/bundle/release/app-release.aab
+```
+
+### 3. Set up the app in Play Console (once)
+
+1. Register a developer account at [play.google.com/console](https://play.google.com/console). For a university project, an organization account is recommended.
+2. **Create app** → name `LolwutPlayer`, type *App*, *Free*. If `com.lolwut.player` is already taken, change `applicationId` and rebuild.
+3. Under **Test and release → Advanced settings → Form factors**, add **Android Automotive OS** and accept the terms.
+4. Fill in the mandatory **App content** declarations: privacy policy, ads (none), data safety (no data collected), target audience, and content rating.
+
+### 4. Upload to the Automotive internal testing track
+
+1. **Test and release → Testing → Internal testing**, then switch the track selector to **Android Automotive OS only**.
+2. **Testers** tab: create an email list with the Google accounts of the researchers or vehicles (up to 100), then save.
+3. **Create new release** → Play App Signing is enabled by default → upload `app-release.aab` → add release notes → **Next** → **Save and publish**.
+4. Copy the **opt-in link** from the Testers tab.
+
+### 5. Install in the vehicle
+
+1. Open the opt-in link in a browser on a phone or computer, signed in with a tester account, and accept the invitation.
+2. In the Polestar 4, sign in to the driver profile with the same Google account.
+3. Open **Google Play** in the car, search for *LolwutPlayer* (or open its listing via the opt-in page), and install it. New releases on the track update automatically, or you can update them through Play.
+
+> Note: internal testing is the intended distribution channel for this research app. A public production release would go through Play review, which is unlikely to accept video playback while driving.
