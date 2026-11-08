@@ -16,7 +16,7 @@ The app is written in Kotlin and uses [AndroidX Media3 (ExoPlayer)](https://deve
 
 Application ID and Kotlin package: `com.kammerath.LolwutPlayer`.
 
-Requirements: Android SDK 36 and JDK 17–21 (e.g. the JBR bundled with Android Studio).
+Requirements: Android SDK 36 and any JDK 17 or newer to launch Gradle. The Gradle daemon always runs on JDK 21 (configured in [gradle/gradle-daemon-jvm.properties](gradle/gradle-daemon-jvm.properties)); if no JDK 21 is installed, Gradle downloads one automatically on the first build.
 
 ```sh
 ./gradlew testDebugUnitTest      # unit tests

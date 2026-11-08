@@ -68,3 +68,13 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
 }
+
+// Play Console rejects unsigned uploads, so fail fast instead of producing an unsigned release.
+gradle.taskGraph.whenReady {
+    val buildsRelease = allTasks.any { it.project == project && it.name in setOf("bundleRelease", "assembleRelease") }
+    if (buildsRelease && keystoreProperties.isEmpty()) {
+        throw GradleException(
+            "Release signing is not configured. Create keystore.properties in the project root (see README)."
+        )
+    }
+}
