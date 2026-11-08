@@ -4,6 +4,7 @@
     <string name="play">Play</string>
     <string name="recent_urls">Recent URLs</string>
     <string name="no_recent_urls">No URLs played yet</string>
+    <string name="examples">Examples</string>
     <string name="exit">Exit</string>
     <string name="invalid_url">Please enter a valid http(s), rtsp or file URL</string>
     <string name="playback_error">Playback error: %1$s</string>

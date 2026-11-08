@@ -7,18 +7,20 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.kammerath.LolwutPlayer.databinding.ActivityMainBinding
+import com.kammerath.LolwutPlayer.databinding.ItemExampleBinding
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var historyStore: UrlHistoryStore
+    private lateinit var examples: List<M3uChannel>
     private var isLaunchingPlayer = false
-    private val historyAdapter = HistoryAdapter { url ->
+    private val urlAdapter = UrlListAdapter { url ->
         binding.urlInput.setText(url)
         play(url)
     }
@@ -28,9 +30,12 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         historyStore = UrlHistoryStore(this)
+        examples = resources.openRawResource(R.raw.examples).bufferedReader().use {
+            M3uPlaylist.parseChannels(it.readText())
+        }
 
-        binding.historyList.layoutManager = LinearLayoutManager(this)
-        binding.historyList.adapter = historyAdapter
+        binding.urlList.layoutManager = LinearLayoutManager(this)
+        binding.urlList.adapter = urlAdapter
 
         binding.playButton.setOnClickListener { play(binding.urlInput.text?.toString().orEmpty()) }
         binding.urlInput.setOnEditorActionListener { _, actionId, event ->
@@ -51,7 +56,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         isLaunchingPlayer = false
-        showHistory(historyStore.load())
+        showUrls(historyStore.load())
     }
 
     private fun play(input: String) {
@@ -63,41 +68,71 @@ class MainActivity : AppCompatActivity() {
             return
         }
         isLaunchingPlayer = true
-        showHistory(historyStore.add(url))
+        showUrls(historyStore.add(url))
         startActivity(PlayerActivity.intent(this, url))
     }
 
-    private fun showHistory(urls: List<String>) {
-        historyAdapter.submit(urls)
-        binding.emptyHistory.isVisible = urls.isEmpty()
+    private fun showUrls(history: List<String>) {
+        urlAdapter.submit(buildList {
+            add(Row.Header(R.string.recent_urls))
+            if (history.isEmpty()) add(Row.Empty(R.string.no_recent_urls))
+            history.forEach { add(Row.Recent(it)) }
+            if (examples.isNotEmpty()) {
+                add(Row.Header(R.string.examples))
+                examples.forEach { add(Row.Example(it)) }
+            }
+        })
     }
 
-    private class HistoryAdapter(
+    private sealed interface Row {
+        data class Header(@StringRes val text: Int) : Row
+        data class Empty(@StringRes val text: Int) : Row
+        data class Recent(val url: String) : Row
+        data class Example(val channel: M3uChannel) : Row
+    }
+
+    private class UrlListAdapter(
         private val onClick: (String) -> Unit,
-    ) : RecyclerView.Adapter<HistoryAdapter.Holder>() {
+    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-        private var items: List<String> = emptyList()
+        private var rows: List<Row> = emptyList()
 
-        fun submit(urls: List<String>) {
-            items = urls
-            @Suppress("NotifyDataSetChanged") // At most 8 items.
+        fun submit(newRows: List<Row>) {
+            rows = newRows
+            @Suppress("NotifyDataSetChanged") // Small, static list.
             notifyDataSetChanged()
         }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-            val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_history, parent, false) as TextView
-            return Holder(view)
+        override fun getItemViewType(position: Int): Int = when (rows[position]) {
+            is Row.Header -> R.layout.item_header
+            is Row.Empty -> R.layout.item_empty
+            is Row.Recent -> R.layout.item_history
+            is Row.Example -> R.layout.item_example
         }
 
-        override fun onBindViewHolder(holder: Holder, position: Int) {
-            val url = items[position]
-            holder.text.text = url
-            holder.text.setOnClickListener { onClick(url) }
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val view = LayoutInflater.from(parent.context).inflate(viewType, parent, false)
+            return object : RecyclerView.ViewHolder(view) {}
         }
 
-        override fun getItemCount(): Int = items.size
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            val view = holder.itemView
+            when (val row = rows[position]) {
+                is Row.Header -> (view as TextView).setText(row.text)
+                is Row.Empty -> (view as TextView).setText(row.text)
+                is Row.Recent -> {
+                    (view as TextView).text = row.url
+                    view.setOnClickListener { onClick(row.url) }
+                }
+                is Row.Example -> {
+                    val item = ItemExampleBinding.bind(view)
+                    item.name.text = row.channel.name
+                    item.url.text = row.channel.url
+                    view.setOnClickListener { onClick(row.channel.url) }
+                }
+            }
+        }
 
-        class Holder(val text: TextView) : RecyclerView.ViewHolder(text)
+        override fun getItemCount(): Int = rows.size
     }
 }
