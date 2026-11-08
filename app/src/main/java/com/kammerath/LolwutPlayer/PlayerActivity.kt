@@ -15,6 +15,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
 import com.kammerath.LolwutPlayer.databinding.ActivityPlayerBinding
 import kotlinx.coroutines.Dispatchers
@@ -31,8 +33,12 @@ class PlayerActivity : AppCompatActivity() {
     private var loadJob: Job? = null
     private var resumeIndex = 0
     private var resumePositionMs = C.TIME_UNSET
+    private val prefs by lazy { getSharedPreferences("player", MODE_PRIVATE) }
+    private var subtitlesEnabled: Boolean
+        get() = prefs.getBoolean(PREF_SUBTITLES, true)
+        set(value) = prefs.edit().putBoolean(PREF_SUBTITLES, value).apply()
 
-    private val hideExitButton = Runnable { binding.exitButton.isVisible = false }
+    private val hideControls = Runnable { binding.controls.isVisible = false }
 
     private val url: String by lazy { requireNotNull(intent.getStringExtra(EXTRA_URL)) }
 
@@ -47,8 +53,15 @@ class PlayerActivity : AppCompatActivity() {
             resumePositionMs = it.getLong(STATE_POSITION, C.TIME_UNSET)
         }
 
-        binding.root.setOnClickListener { showExitButton() }
+        binding.root.setOnClickListener { showControls() }
         binding.exitButton.setOnClickListener { finish() }
+        binding.subtitlesButton.setOnClickListener {
+            subtitlesEnabled = !subtitlesEnabled
+            player?.let(::applySubtitleSetting)
+            updateSubtitlesButton()
+            showControls()
+        }
+        updateSubtitlesButton()
     }
 
     override fun onStart() {
@@ -76,6 +89,7 @@ class PlayerActivity : AppCompatActivity() {
         val exoPlayer = ExoPlayer.Builder(this).build().also {
             it.addListener(playerListener)
             it.playWhenReady = true
+            applySubtitleSetting(it)
         }
         player = exoPlayer
         binding.playerView.player = exoPlayer
@@ -156,18 +170,50 @@ class PlayerActivity : AppCompatActivity() {
         override fun onPlayerError(error: PlaybackException) {
             showError(getString(R.string.playback_error, error.errorCodeName))
         }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            player?.let { selectSubtitleTrackIfNeeded(it, tracks) }
+            updateSubtitlesButton()
+        }
+    }
+
+    private fun applySubtitleSetting(player: Player) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesEnabled)
+            .build()
+        if (subtitlesEnabled) selectSubtitleTrackIfNeeded(player, player.currentTracks)
+    }
+
+    // By default ExoPlayer only shows subtitles flagged as default/forced, so pick one explicitly.
+    private fun selectSubtitleTrackIfNeeded(player: Player, tracks: Tracks) {
+        if (!subtitlesEnabled) return
+        val textGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT && it.isSupported }
+        if (textGroups.isEmpty() || textGroups.any { it.isSelected }) return
+        val group = textGroups.firstOrNull { it.getTrackFormat(0).language?.startsWith("de") == true }
+            ?: textGroups.first()
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0))
+            .build()
+    }
+
+    private fun updateSubtitlesButton() {
+        val available = player?.currentTracks?.isTypeSupported(C.TRACK_TYPE_TEXT) == true
+        binding.subtitlesButton.isEnabled = available
+        binding.subtitlesButton.alpha = if (available) 1f else 0.5f
+        binding.subtitlesButton.setText(if (subtitlesEnabled) R.string.subtitles_on else R.string.subtitles_off)
     }
 
     private fun showError(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-        binding.root.removeCallbacks(hideExitButton)
-        binding.exitButton.isVisible = true
+        binding.root.removeCallbacks(hideControls)
+        binding.controls.isVisible = true
     }
 
-    private fun showExitButton() {
-        binding.exitButton.isVisible = true
-        binding.root.removeCallbacks(hideExitButton)
-        binding.root.postDelayed(hideExitButton, EXIT_BUTTON_TIMEOUT_MS)
+    private fun showControls() {
+        binding.controls.isVisible = true
+        binding.root.removeCallbacks(hideControls)
+        binding.root.postDelayed(hideControls, CONTROLS_TIMEOUT_MS)
     }
 
     private fun enterImmersiveMode() {
@@ -182,7 +228,8 @@ class PlayerActivity : AppCompatActivity() {
         private const val EXTRA_URL = "url"
         private const val STATE_INDEX = "index"
         private const val STATE_POSITION = "position"
-        private const val EXIT_BUTTON_TIMEOUT_MS = 4_000L
+        private const val PREF_SUBTITLES = "subtitles_enabled"
+        private const val CONTROLS_TIMEOUT_MS = 4_000L
         private const val TIMEOUT_MS = 15_000
 
         fun intent(context: Context, url: String): Intent =

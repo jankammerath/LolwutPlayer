@@ -6,6 +6,8 @@
     <string name="no_recent_urls">No URLs played yet</string>
     <string name="examples">Examples</string>
     <string name="exit">Exit</string>
+    <string name="subtitles_on">Subtitles on</string>
+    <string name="subtitles_off">Subtitles off</string>
     <string name="invalid_url">Please enter a valid http(s), rtsp or file URL</string>
     <string name="playback_error">Playback error: %1$s</string>
     <string name="playlist_error">Could not load playlist: %1$s</string>

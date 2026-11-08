@@ -15,19 +15,44 @@
         app:show_buffering="when_playing"
         app:use_controller="false" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/exitButton"
+    <LinearLayout
+        android:id="@+id/controls"
         android:layout_width="wrap_content"
-        android:layout_height="80dp"
+        android:layout_height="wrap_content"
         android:layout_gravity="top|end"
         android:layout_margin="32dp"
-        android:minWidth="180dp"
-        android:text="@string/exit"
-        android:textSize="22sp"
-        android:visibility="gone"
-        app:backgroundTint="@color/scrim"
-        app:icon="@android:drawable/ic_menu_close_clear_cancel"
-        app:iconSize="32dp"
-        app:strokeColor="@android:color/white"
-        app:strokeWidth="2dp" />
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/subtitlesButton"
+            android:layout_width="wrap_content"
+            android:layout_height="80dp"
+            android:layout_marginEnd="16dp"
+            android:minWidth="180dp"
+            android:text="@string/subtitles_on"
+            android:textSize="22sp"
+            android:textColor="@android:color/white"
+            app:backgroundTint="@color/scrim"
+            app:iconTint="@android:color/white"
+            app:icon="@drawable/ic_subtitles"
+            app:iconSize="32dp"
+            app:strokeColor="@android:color/white"
+            app:strokeWidth="2dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/exitButton"
+            android:layout_width="wrap_content"
+            android:layout_height="80dp"
+            android:minWidth="180dp"
+            android:text="@string/exit"
+            android:textSize="22sp"
+            android:textColor="@android:color/white"
+            app:backgroundTint="@color/scrim"
+            app:iconTint="@android:color/white"
+            app:icon="@android:drawable/ic_menu_close_clear_cancel"
+            app:iconSize="32dp"
+            app:strokeColor="@android:color/white"
+            app:strokeWidth="2dp" />
+    </LinearLayout>
 </FrameLayout>
