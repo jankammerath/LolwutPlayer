@@ -12,11 +12,11 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.lolwut.player"
+    namespace = "com.kammerath.LolwutPlayer"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.lolwut.player"
+        applicationId = "com.kammerath.LolwutPlayer"
         minSdk = 29
         targetSdk = 35
         versionCode = 1

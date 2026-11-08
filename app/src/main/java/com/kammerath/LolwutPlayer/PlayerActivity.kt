@@ -1,4 +1,4 @@
-package com.lolwut.player
+package com.kammerath.LolwutPlayer
 
 import android.content.Context
 import android.content.Intent
@@ -16,7 +16,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import com.lolwut.player.databinding.ActivityPlayerBinding
+import com.kammerath.LolwutPlayer.databinding.ActivityPlayerBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch

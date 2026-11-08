@@ -1,4 +1,4 @@
-package com.lolwut.player
+package com.kammerath.LolwutPlayer
 
 import android.os.Bundle
 import android.view.KeyEvent
@@ -11,7 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.lolwut.player.databinding.ActivityMainBinding
+import com.kammerath.LolwutPlayer.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
 

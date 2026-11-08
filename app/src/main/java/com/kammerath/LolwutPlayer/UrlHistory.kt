@@ -1,4 +1,4 @@
-package com.lolwut.player
+package com.kammerath.LolwutPlayer
 
 import android.content.Context
 

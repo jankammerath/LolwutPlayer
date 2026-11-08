@@ -14,6 +14,8 @@ The experiment is conducted with `Polestar 4` vehicles. Use the `Polestar_4.avd`
 
 The app is written in Kotlin and uses [AndroidX Media3 (ExoPlayer)](https://developer.android.com/media/media3) for playback (HLS, MPEG-TS, MP4, …). Plain `.m3u` files are downloaded and inspected: HLS playlists are played directly, simple URL lists are played as a playlist.
 
+Application ID and Kotlin package: `com.kammerath.LolwutPlayer`.
+
 Requirements: Android SDK 36 and JDK 17–21 (e.g. the JBR bundled with Android Studio).
 
 ```sh
@@ -64,7 +66,7 @@ Increase `versionCode` in [app/build.gradle.kts](app/build.gradle.kts) for every
 ### 3. Set up the app in Play Console (once)
 
 1. Register a developer account at [play.google.com/console](https://play.google.com/console). For a university project, an organization account is recommended.
-2. **Create app** → name `LolwutPlayer`, type *App*, *Free*. If `com.lolwut.player` is already taken, change `applicationId` and rebuild.
+2. **Create app** → name `LolwutPlayer`, type *App*, *Free*. The package name is fixed by the first upload and must be `com.kammerath.LolwutPlayer`.
 3. Under **Test and release → Advanced settings → Form factors**, add **Android Automotive OS** and accept the terms.
 4. Fill in the mandatory **App content** declarations: privacy policy, ads (none), data safety (no data collected), target audience, and content rating.
 
