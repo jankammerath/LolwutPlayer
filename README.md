@@ -25,7 +25,16 @@ emulator -avd Polestar_4 &
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Both activities are declared `distractionOptimized` in the manifest so they stay usable while the vehicle is moving. To simulate driving in the emulator:
+The quickest way to run the app is [emulate.sh](emulate.sh). It builds the APK, boots the `Polestar_4` AVD (or reuses a running one), installs the app and launches it:
+
+```sh
+./emulate.sh             # build, boot, install, launch
+./emulate.sh --drive     # ...and simulate driving (gear D, 50 km/h)
+./emulate.sh --park      # ...and simulate parking
+./emulate.sh --no-build --logcat   # reinstall the existing APK and follow the app's log
+```
+
+Both activities are declared `distractionOptimized` in the manifest so they stay usable while the vehicle is moving. To simulate driving manually in the emulator:
 
 ```sh
 adb shell cmd car_service inject-vhal-event 0x11400400 8    # gear: DRIVE
