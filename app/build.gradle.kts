@@ -5,11 +5,21 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Upload-key signing is read from keystore.properties (not committed), see README.
+// Upload-key signing is read from keystore.properties (not committed) or, on CI, from
+// LOLWUT_* environment variables. See README.
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
+
+fun signingValue(key: String, env: String): String? =
+    keystoreProperties.getProperty(key) ?: providers.environmentVariable(env).orNull?.takeIf { it.isNotEmpty() }
+
+val releaseStoreFile = signingValue("storeFile", "LOLWUT_KEYSTORE_FILE")
+
+// The release pipeline derives these from the git tag (-PappVersionName=1.2.3 -PappVersionCode=10203).
+val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.0"
+val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 4
 
 android {
     namespace = "com.kammerath.LolwutPlayer"
@@ -19,17 +29,17 @@ android {
         applicationId = "com.kammerath.LolwutPlayer"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     signingConfigs {
-        if (keystoreProperties.isNotEmpty()) {
+        if (releaseStoreFile != null) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = signingValue("storePassword", "LOLWUT_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "LOLWUT_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "LOLWUT_KEY_PASSWORD")
             }
         }
     }
@@ -72,9 +82,10 @@ dependencies {
 // Play Console rejects unsigned uploads, so fail fast instead of producing an unsigned release.
 gradle.taskGraph.whenReady {
     val buildsRelease = allTasks.any { it.project == project && it.name in setOf("bundleRelease", "assembleRelease") }
-    if (buildsRelease && keystoreProperties.isEmpty()) {
+    if (buildsRelease && releaseStoreFile == null) {
         throw GradleException(
-            "Release signing is not configured. Create keystore.properties in the project root (see README)."
+            "Release signing is not configured. Create keystore.properties in the project root " +
+                "or set the LOLWUT_* environment variables (see README)."
         )
     }
 }

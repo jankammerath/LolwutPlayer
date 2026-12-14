@@ -70,10 +70,12 @@ keyPassword=…
 
 ### 2. Build the release bundle
 
-Increase `versionCode` in [app/build.gradle.kts](app/build.gradle.kts) for every upload, then:
+The easiest way is the [release pipeline](#release-pipeline-github-actions): push a version tag and download the AAB from the GitHub release.
+
+To build locally instead, pass a `versionCode` higher than the last upload:
 
 ```sh
-./gradlew bundleRelease
+./gradlew bundleRelease -PappVersionName=1.2.3 -PappVersionCode=10203
 # → app/build/outputs/bundle/release/app-release.aab
 ```
 
@@ -88,7 +90,7 @@ Increase `versionCode` in [app/build.gradle.kts](app/build.gradle.kts) for every
 
 1. **Test and release → Testing → Internal testing**, then switch the track selector to **Android Automotive OS only**.
 2. **Testers** tab: create an email list with the Google accounts of the researchers or vehicles (up to 100), then save.
-3. **Create new release** → Play App Signing is enabled by default → upload `app-release.aab` → add release notes → **Next** → **Save and publish**.
+3. **Create new release** → Play App Signing is enabled by default → upload the `.aab` → add release notes → **Next** → **Save and publish**.
 4. Copy the **opt-in link** from the Testers tab.
 
 ### 5. Install in the vehicle
@@ -98,3 +100,33 @@ Increase `versionCode` in [app/build.gradle.kts](app/build.gradle.kts) for every
 3. Open **Google Play** in the car, search for *LolwutPlayer* (or open its listing via the opt-in page), and install it. New releases on the track update automatically, or you can update them through Play.
 
 > Note: internal testing is the intended distribution channel for this research app. A public production release would go through Play review, which is unlikely to accept video playback while driving.
+
+## Release pipeline (GitHub Actions)
+
+[.github/workflows/release.yml](.github/workflows/release.yml) builds a signed release whenever a version tag is pushed:
+
+```sh
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+The tag (`v1.2.3` or `1.2.3`) sets `versionName` to `1.2.3` and `versionCode` to `major·10000 + minor·100 + patch` (here `10203`), so later versions always get a higher code, as Google Play requires. Minor and patch must be 0–99, and the first tagged release must be `1.0.0` or later.
+
+The workflow runs the unit tests, builds and verifies the signed APK and AAB, and publishes a GitHub release with:
+
+- `LolwutPlayer-<version>-aaos.apk` – install on AAOS emulators or development head units with `adb install`
+- `LolwutPlayer-<version>.aab` – upload to the Play Console internal testing track (step 4 above)
+- `SHA256SUMS.txt`
+
+### Repository secrets (once)
+
+The pipeline signs with the same upload key as local builds. Add these secrets under **Settings → Secrets and variables → Actions**, or with the GitHub CLI:
+
+```sh
+base64 -i lolwut-upload.jks | gh secret set LOLWUT_KEYSTORE_BASE64
+gh secret set LOLWUT_KEYSTORE_PASSWORD   # storePassword from keystore.properties
+gh secret set LOLWUT_KEY_ALIAS           # keyAlias, e.g. upload
+gh secret set LOLWUT_KEY_PASSWORD        # keyPassword
+```
+
+The build script reads the same values from the `LOLWUT_KEYSTORE_FILE`, `LOLWUT_KEYSTORE_PASSWORD`, `LOLWUT_KEY_ALIAS` and `LOLWUT_KEY_PASSWORD` environment variables when `keystore.properties` is not present.
