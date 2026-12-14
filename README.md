@@ -1,3 +1,6 @@
+> [!WARNING]
+> **Disclaimer & Intended Use:** This software and its source code are intended for scientific and research purposes. In accordance with the [MIT License](./LICENSE), this software is provided "AS IS", without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement. In no event shall the authors or copyright holders be liable for any claim, damages, or other liability arising from, out of, or in connection with the software or the use or other dealings in the software.
+
 # LolwutPlayer
 
 LolwutPlayer is an AAOS (Android Automotive OS) app used for a university research project to measure the amount of distraction when drivers have TV running while driving. The app allows playing streaming video from `*.m3u` and `*.ts` files and other URLs while driving. It has all the entitlements to play video while the vehicle is driving. 
