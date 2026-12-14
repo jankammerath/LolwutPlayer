@@ -110,7 +110,7 @@ git tag v1.2.3
 git push origin v1.2.3
 ```
 
-The tag (`v1.2.3` or `1.2.3`) sets `versionName` to `1.2.3` and `versionCode` to `major·10000 + minor·100 + patch` (here `10203`), so later versions always get a higher code, as Google Play requires. Minor and patch must be 0–99, and the first tagged release must be `1.0.0` or later.
+The tag (`v1.2.3`, `1.2.3`, or the short form `v1.2`) sets `versionName` to the version without the `v` and `versionCode` to `major·10000 + minor·100 + patch` (here `10203`; a missing patch counts as 0), so later versions always get a higher code, as Google Play requires. Minor and patch must be 0–99, and the first tagged release must be `1.0` or later.
 
 The workflow runs the unit tests, builds and verifies the signed APK and AAB, and publishes a GitHub release with:
 

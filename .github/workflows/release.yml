@@ -1,11 +1,13 @@
 name: Release
 
 # Push a version tag to build and publish a signed release, e.g.:
-#   git tag v1.2.3 && git push origin v1.2.3
+#   git tag v1.2.3 && git push origin v1.2.3   (v1.2 is treated as 1.2.0)
 on:
   push:
     tags:
+      - "v[0-9]+.[0-9]+"
       - "v[0-9]+.[0-9]+.[0-9]+"
+      - "[0-9]+.[0-9]+"
       - "[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
@@ -29,11 +31,11 @@ jobs:
         id: version
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error::Tag '$GITHUB_REF_NAME' is not a version like v1.2.3"
+          if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)(\.([0-9]+))?$ ]]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' is not a version like v1.2 or v1.2.3"
             exit 1
           fi
-          MAJOR=$((10#${BASH_REMATCH[1]})) MINOR=$((10#${BASH_REMATCH[2]})) PATCH=$((10#${BASH_REMATCH[3]}))
+          MAJOR=$((10#${BASH_REMATCH[1]})) MINOR=$((10#${BASH_REMATCH[2]})) PATCH=$((10#${BASH_REMATCH[4]:-0}))
           if (( MINOR > 99 || PATCH > 99 || MAJOR > 2099 )); then
             echo "::error::Minor and patch must be 0-99 and major 0-2099 to form a valid versionCode"
             exit 1
@@ -44,7 +46,8 @@ jobs:
             echo "::error::versionCode $CODE must be higher than the last manual upload (4); use 1.0.0 or later"
             exit 1
           fi
-          VERSION="$MAJOR.$MINOR.$PATCH"
+          # Keep the tag's form (1.0 stays 1.0) but drop leading zeros.
+          if [[ -n "${BASH_REMATCH[3]}" ]]; then VERSION="$MAJOR.$MINOR.$PATCH"; else VERSION="$MAJOR.$MINOR"; fi
           echo "name=$VERSION" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "Version $VERSION (versionCode $CODE)"
